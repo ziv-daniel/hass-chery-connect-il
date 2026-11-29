@@ -22,6 +22,7 @@ from custom_components.chery_connect.const import (
     IPOINTER_API_BASE_URL,
     ISSUE_IPOINTER_AUTH,
 )
+from custom_components.chery_connect.coordinator import parse_ev_range
 from custom_components.chery_connect.diagnostics import (
     async_get_config_entry_diagnostics,
 )
@@ -35,13 +36,14 @@ IPOINTER_VEHICLE_INFO = f"{IPOINTER_API_BASE_URL}VehicleInfo"
 IPOINTER_REFRESH_URL = f"{IPOINTER_API_BASE_URL}refresh-token"
 
 # The battery tile as the iPointer app showed it on 2026-11-24 (values
-# rounded): charging at 38 % with 34 km of electric range.
+# rounded): charging at 38 % with 34 km of electric range. The range field
+# is the car's total range, as the live tile showed on 2026-11-29.
 TILE = {
     "electric_State_OF_Charge": 38,
     "electric_State_OF_Charge_Text": "34km/38%",
     "electric_Cable_Charger_Status": 1,
     "EstChargeEndDsiplay": "3 שעות ו 28 דקות לסיום טעינה",
-    "electric_Range_Vehicle_in_KM": 34,
+    "electric_Range_Vehicle_in_KM": 843,
     "regenerative": 0,
 }
 
@@ -384,3 +386,21 @@ async def test_chery_login_rejected_after_data(
     assert hass.states.get("sensor.chery_tiggo_8_pro_ev_battery").state == "unknown"
     diagnostics = await async_get_config_entry_diagnostics(hass, mock_config_entry)
     assert diagnostics["ev_login"] == "chery_login_rejected"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("34km/38%", 34.0),
+        ("38%/34km", 34.0),
+        ('34 ק"מ / 38%', 34.0),
+        ("12.5km/10%", 12.5),
+        ("38%", None),
+        ("", None),
+        (None, None),
+        (34, None),
+    ],
+)
+def test_parse_ev_range(text: Any, expected: float | None) -> None:
+    """The electric range comes from the charge text, not the total range."""
+    assert parse_ev_range(text) == expected

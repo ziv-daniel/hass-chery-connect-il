@@ -88,10 +88,14 @@ ELECTRIC_DESIGNS: Final = frozenset({"1", "2"})
 IPOINTER_EV_TILE_FIELD: Final = "EVTile"
 IPOINTER_EV_FIELDS: Final = (
     ("ElectricBatteryStatus", "electric_State_OF_Charge"),
-    ("ElectricBatteryKM", "electric_Range_Vehicle_in_KM"),
     ("ElectricChargeStatus", "electric_Cable_Charger_Status"),
     ("ElectricBatteryChargeStatusText", "EstChargeEndDsiplay"),
 )
+
+# The electric range is only in the "34km/38%" charge text:
+# electric_Range_Vehicle_in_KM is the car's total (fuel + electric) range.
+IPOINTER_EV_RANGE_FIELD: Final = "ElectricBatteryKM"
+IPOINTER_EV_TEXT_FIELD: Final = "electric_State_OF_Charge_Text"
 
 # Recommended-pressure field and the tyres it applies to.
 TYRE_AXLES: Final = (

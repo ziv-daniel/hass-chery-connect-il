@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0b6 (2026-11-29, beta)
+
+- Fix: with iPointer connected, Electric range showed the car's total range
+  (fuel + electric). It now reads the electric km from iPointer's charge text
+  (e.g. "34km/38%").
+
 ## 0.3.0b5 (2026-11-24, beta)
 
 ### Added
