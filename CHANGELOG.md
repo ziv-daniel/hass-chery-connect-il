@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0 (2026-11-29)
+
+Stable release of the 0.3.0 betas below (b1 to b6), verified live on a Tiggo 8
+PHEV. Highlights:
+
+- Real battery data from iPointer (**Configure → Connect iPointer**, one SMS
+  code): EV battery, electric range, charging and time to a full charge. The
+  values match the iPointer app.
+- EV entities only for cars the server treats as electric, so placeholder
+  values no longer show.
+- Faster refresh (every minute) while driving or charging.
+- New sensors: tyre pressure low, distance today/this month/monthly average,
+  last trip, messages, driver-behaviour counts, next service type, and a
+  driver alert event.
+- Tyre pressure in PSI. The 12V battery voltage is now parsed correctly.
+
 ## 0.3.0b6 (2026-11-29, beta)
 
 - Fix: with iPointer connected, Electric range showed the car's total range
