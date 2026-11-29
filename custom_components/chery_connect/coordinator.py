@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from datetime import timedelta
 from typing import Any
 
@@ -32,12 +33,16 @@ from .const import (
     EVENT_DRIVER_ALERT,
     EXTRA_EV_SOURCE,
     IPOINTER_EV_FIELDS,
+    IPOINTER_EV_RANGE_FIELD,
+    IPOINTER_EV_TEXT_FIELD,
     ISSUE_IPOINTER_AUTH,
     LOCATION_OVERLAY_FIELDS,
 )
 from .extras import CheryExtras, DriverAlert
 
 _LOGGER = logging.getLogger(__name__)
+
+_NUMBER_RE = re.compile(r"\d+(?:\.\d+)?")
 
 type CheryConfigEntry = ConfigEntry[CheryConnectCoordinator]
 
@@ -81,6 +86,22 @@ def apply_ev_tile(data: dict[str, Any], tile: dict[str, Any] | None) -> None:
     data[EXTRA_EV_SOURCE] = EV_SOURCE_IPOINTER
     for field, tile_field in IPOINTER_EV_FIELDS:
         data[field] = tile.get(tile_field) if tile is not None else None
+    data[IPOINTER_EV_RANGE_FIELD] = (
+        parse_ev_range(tile.get(IPOINTER_EV_TEXT_FIELD)) if tile is not None else None
+    )
+
+
+def parse_ev_range(text: Any) -> float | None:
+    """Return the km from an iPointer charge text such as "34km/38%".
+
+    The part without "%" holds the range; None when no number is found.
+    """
+    if not isinstance(text, str):
+        return None
+    for part in text.split("/"):
+        if "%" not in part and (match := _NUMBER_RE.search(part)):
+            return float(match.group())
+    return None
 
 
 def ev_auth_issue_id(entry: ConfigEntry) -> str:
