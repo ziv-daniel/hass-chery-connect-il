@@ -10,9 +10,6 @@ Read-only Home Assistant integration for cars registered in the Israeli
 **Chery Connect** app (Carasso / Pointer). You log in with your phone number
 and an SMS code, the same way as in the app.
 
-> Unofficial. Not affiliated with Chery, Carasso or Pointer. It uses the
-> app's private API, which can change without notice.
-
 ## Installation
 
 ### HACS (recommended)
