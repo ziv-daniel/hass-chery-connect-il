@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- New **Recommended tyre pressure** option (Configure → Settings). Tyre
+  pressure low uses it when the car reports no recommended pressure, as on
+  the Tiggo 8 PHEV, where it was always unknown. The car's own value still
+  wins when it sends one.
+- New **Time to full charge** sensor (minutes), read from the charge status
+  text, so automations and dashboards don't have to parse
+  "00 דקות לסיום טעינה".
+- The options menu entry "Refresh interval" is now "Settings".
+
 ## 0.3.0 (2026-11-29)
 
 Stable release of the 0.3.0 betas below (b1 to b6), verified live on a Tiggo 8

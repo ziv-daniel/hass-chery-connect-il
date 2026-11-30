@@ -29,6 +29,9 @@ from homeassistant.config_entries import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
@@ -51,6 +54,7 @@ from .const import (
     CONF_RESEND,
     CONF_SCAN_INTERVAL,
     CONF_TOKEN,
+    CONF_TYRE_PRESSURE,
     CONF_V_NUMBER,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
@@ -63,6 +67,7 @@ from .const import (
     IL_COUNTRY_CODE,
     MAX_SCAN_INTERVAL,
     MIN_SCAN_INTERVAL,
+    TYRE_PRESSURE_RANGE,
     VISIBLE_PLATE_DIGITS,
 )
 
@@ -126,16 +131,32 @@ def _minutes(value: timedelta) -> int:
     return int(value.total_seconds() // 60)
 
 
-def options_schema(current: int) -> vol.Schema:
-    """Return the options schema with the current scan interval as default."""
+def options_schema(current: int, tyre_pressure: float | None = None) -> vol.Schema:
+    """Return the options schema, prefilled with the current values.
+
+    The tyre pressure is optional: leaving it empty removes it.
+    """
     interval_range = vol.Range(
         min=_minutes(MIN_SCAN_INTERVAL), max=_minutes(MAX_SCAN_INTERVAL)
     )
+    low, high = TYRE_PRESSURE_RANGE
     return vol.Schema(
         {
             vol.Required(CONF_SCAN_INTERVAL, default=current): vol.All(
                 vol.Coerce(int), interval_range
-            )
+            ),
+            vol.Optional(
+                CONF_TYRE_PRESSURE,
+                description={"suggested_value": tyre_pressure},
+            ): NumberSelector(
+                NumberSelectorConfig(
+                    min=low,
+                    max=high,
+                    step=0.5,
+                    unit_of_measurement="psi",
+                    mode=NumberSelectorMode.BOX,
+                )
+            ),
         }
     )
 
@@ -303,16 +324,15 @@ class CheryConnectOptionsFlow(OptionsFlow):
     async def async_step_settings(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Manage the scan interval in minutes."""
+        """Manage the scan interval and the fallback tyre pressure."""
+        options = self.config_entry.options
         if user_input is not None:
-            return self.async_create_entry(
-                data={**self.config_entry.options, **user_input}
-            )
-        current = self.config_entry.options.get(
-            CONF_SCAN_INTERVAL, _minutes(DEFAULT_SCAN_INTERVAL)
-        )
+            kept = {k: v for k, v in options.items() if k != CONF_TYRE_PRESSURE}
+            return self.async_create_entry(data={**kept, **user_input})
+        current = options.get(CONF_SCAN_INTERVAL, _minutes(DEFAULT_SCAN_INTERVAL))
         return self.async_show_form(
-            step_id="settings", data_schema=options_schema(current)
+            step_id="settings",
+            data_schema=options_schema(current, options.get(CONF_TYRE_PRESSURE)),
         )
 
     async def _send_ipointer_otp(self) -> str | None:

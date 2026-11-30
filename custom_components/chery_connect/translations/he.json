@@ -48,16 +48,20 @@
       "init": {
         "title": "אפשרויות Chery Car Connect IL",
         "menu_options": {
-          "settings": "מרווח רענון",
+          "settings": "הגדרות",
           "ipointer": "חיבור iPointer (נתוני סוללה אמיתיים)",
           "ipointer_disconnect": "ניתוק iPointer"
         }
       },
       "settings": {
-        "title": "מרווח רענון",
+        "title": "הגדרות",
         "description": "כל כמה זמן לרענן את נתוני הרכב. מינימום 5 דקות.",
         "data": {
-          "scan_interval": "מרווח רענון (דקות)"
+          "scan_interval": "מרווח רענון (דקות)",
+          "tyre_pressure": "לחץ אוויר מומלץ בצמיגים (PSI)"
+        },
+        "data_description": {
+          "tyre_pressure": "משמש את חיישן לחץ האוויר הנמוך כשהרכב לא מדווח על לחץ מומלץ. הערך מופיע על המדבקה במסגרת דלת הנהג. השאר ריק כדי להשתמש רק בערך של הרכב."
         }
       },
       "ipointer": {
@@ -135,6 +139,9 @@
       },
       "charge_status": {
         "name": "מצב טעינה"
+      },
+      "charge_time_remaining": {
+        "name": "זמן עד סוף הטעינה"
       },
       "distance_today": {
         "name": "מרחק היום"

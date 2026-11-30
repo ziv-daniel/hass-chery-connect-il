@@ -48,16 +48,20 @@
       "init": {
         "title": "Chery Car Connect IL options",
         "menu_options": {
-          "settings": "Refresh interval",
+          "settings": "Settings",
           "ipointer": "Connect iPointer (real battery data)",
           "ipointer_disconnect": "Disconnect iPointer"
         }
       },
       "settings": {
-        "title": "Refresh interval",
+        "title": "Settings",
         "description": "How often to refresh the vehicle data. Minimum 5 minutes.",
         "data": {
-          "scan_interval": "Refresh interval (minutes)"
+          "scan_interval": "Refresh interval (minutes)",
+          "tyre_pressure": "Recommended tyre pressure (PSI)"
+        },
+        "data_description": {
+          "tyre_pressure": "Used for the tyre pressure low sensor when the car does not report a recommended pressure. You can find it on the label in the driver's door frame. Leave empty to use only the car's value."
         }
       },
       "ipointer": {
@@ -135,6 +139,9 @@
       },
       "charge_status": {
         "name": "Charge status"
+      },
+      "charge_time_remaining": {
+        "name": "Time to full charge"
       },
       "distance_today": {
         "name": "Distance today"

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -18,6 +18,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .api import parse_float
 from .const import (
     CHARGING_ON_VALUES,
+    CONF_TYRE_PRESSURE,
     DEFAULT_TYRE_MAX_DIFF,
     ENGINE_ON_VALUES,
     TYRE_AXLES,
@@ -45,17 +46,25 @@ def _tyre_max_diff(data: dict[str, Any]) -> float:
     return DEFAULT_TYRE_MAX_DIFF if max_diff is None else max_diff
 
 
-def tyre_pressure_low(data: dict[str, Any]) -> bool | None:
+def _user_recommended(options: Mapping[str, Any]) -> float | None:
+    """Return the recommended PSI the user set in the options, if any."""
+    value = parse_float(options.get(CONF_TYRE_PRESSURE))
+    return value if value is not None and value > 0 else None
+
+
+def tyre_pressure_low(data: dict[str, Any], options: Mapping[str, Any]) -> bool | None:
     """Return True when any tyre is below the recommended PSI minus maxDiff.
 
     A reading of 0 means the tyre sensors are asleep, not a flat tyre, so
-    it is ignored. None when there is no recommendation or no reading
-    (the app then shows a false "pressure not OK" with "-1 PSI").
+    it is ignored. When the server has no recommendation (it sends -1 and
+    the app shows a false "pressure not OK"), the value the user set in
+    the options is used. None when there is neither, or no reading.
     """
     max_diff = _tyre_max_diff(data)
+    fallback = _user_recommended(options)
     lows: list[bool] = []
     for required_field, tyre_fields in TYRE_AXLES:
-        required = _recommended(data, required_field)
+        required = _recommended(data, required_field) or fallback
         if required is None:
             continue
         for tyre_field in tyre_fields:
@@ -65,11 +74,12 @@ def tyre_pressure_low(data: dict[str, Any]) -> bool | None:
     return any(lows) if lows else None
 
 
-def tyre_attributes(data: dict[str, Any]) -> dict[str, Any]:
+def tyre_attributes(data: dict[str, Any], options: Mapping[str, Any]) -> dict[str, Any]:
     """Recommended pressures (PSI) and the allowed difference."""
+    fallback = _user_recommended(options)
     return {
-        "recommended_front": _recommended(data, "PSI_FRONT"),
-        "recommended_rear": _recommended(data, "PSI_BACK"),
+        "recommended_front": _recommended(data, "PSI_FRONT") or fallback,
+        "recommended_rear": _recommended(data, "PSI_BACK") or fallback,
         "max_difference": _tyre_max_diff(data),
     }
 
@@ -80,15 +90,17 @@ class CheryBinarySensorDescription(BinarySensorEntityDescription):
 
     ``presence`` (default ``source``) decides whether the vehicle gets the
     entity; the state is ``source`` matched against ``on_values``, or
-    ``is_on_fn`` on all data.
+    ``is_on_fn`` on all data and the entry options.
     """
 
     source: str
     on_values: frozenset[str] = frozenset()
     presence: str | None = None
     electric: bool = False
-    is_on_fn: Callable[[dict[str, Any]], bool | None] | None = None
-    attrs_fn: Callable[[dict[str, Any]], dict[str, Any]] | None = None
+    is_on_fn: Callable[[dict[str, Any], Mapping[str, Any]], bool | None] | None = None
+    attrs_fn: Callable[[dict[str, Any], Mapping[str, Any]], dict[str, Any]] | None = (
+        None
+    )
 
 
 BINARY_SENSOR_DESCRIPTIONS: tuple[CheryBinarySensorDescription, ...] = (
@@ -138,7 +150,9 @@ class CheryConnectBinarySensor(CheryConnectEntity, BinarySensorEntity):
         """Return the state from is_on_fn, or the field against on_values."""
         data = self.coordinator.data or {}
         if self.entity_description.is_on_fn is not None:
-            return self.entity_description.is_on_fn(data)
+            return self.entity_description.is_on_fn(
+                data, self.coordinator.config_entry.options
+            )
         value = data.get(self.entity_description.source)
         if value is None:
             return None
@@ -149,7 +163,9 @@ class CheryConnectBinarySensor(CheryConnectEntity, BinarySensorEntity):
         """Return the description's attributes, if it has any."""
         if self.entity_description.attrs_fn is None:
             return None
-        return self.entity_description.attrs_fn(self.coordinator.data or {})
+        return self.entity_description.attrs_fn(
+            self.coordinator.data or {}, self.coordinator.config_entry.options
+        )
 
 
 async def async_setup_entry(

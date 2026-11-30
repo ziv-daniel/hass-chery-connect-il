@@ -10,6 +10,9 @@ CONF_MOBILE_PHONE: Final = "mobile_phone"
 CONF_V_NUMBER: Final = "v_number"
 CONF_TOKEN: Final = "token"
 CONF_SCAN_INTERVAL: Final = "scan_interval"
+# Recommended tyre pressure (PSI), for when the server sends none.
+CONF_TYRE_PRESSURE: Final = "tyre_pressure"
+TYRE_PRESSURE_RANGE: Final = (20, 60)
 # Optional second login to the iPointer app's API, the only source of real
 # battery and charging data for cars the Chery API sends placeholders for.
 CONF_IPOINTER_TOKEN: Final = "ipointer_token"
