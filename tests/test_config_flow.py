@@ -22,6 +22,7 @@ from custom_components.chery_connect.const import (
     CONF_RESEND,
     CONF_SCAN_INTERVAL,
     CONF_TOKEN,
+    CONF_TYRE_PRESSURE,
     CONF_V_NUMBER,
     DOMAIN,
     IPOINTER_API_BASE_URL,
@@ -401,6 +402,29 @@ async def test_options_flow(
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert mock_config_entry.options == {CONF_SCAN_INTERVAL: 30}
+
+
+async def test_options_flow_tyre_pressure(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """The fallback tyre pressure is stored, and removed when left empty."""
+    mock_config_entry.add_to_hass(hass)
+    result = await _options_step(hass, mock_config_entry, "settings")
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_SCAN_INTERVAL: 15, CONF_TYRE_PRESSURE: 36.0}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert mock_config_entry.options == {
+        CONF_SCAN_INTERVAL: 15,
+        CONF_TYRE_PRESSURE: 36.0,
+    }
+
+    result = await _options_step(hass, mock_config_entry, "settings")
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_SCAN_INTERVAL: 15}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert mock_config_entry.options == {CONF_SCAN_INTERVAL: 15}
 
 
 async def test_options_menu_offers_disconnect_only_when_connected(

@@ -22,6 +22,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
 
 from custom_components.chery_connect.const import (
     API_BASE_URL,
+    CONF_TYRE_PRESSURE,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     ELECTRIC_DESIGN_FIELD,
@@ -29,6 +30,7 @@ from custom_components.chery_connect.const import (
 from custom_components.chery_connect.sensor import (
     _EXTRA_SOURCES,
     SENSOR_DESCRIPTIONS,
+    _charge_minutes,
     _voltage,
 )
 
@@ -351,6 +353,60 @@ async def test_tyre_pressure_low(
     assert hass.states.get(TYRE_LOW).state == expected
 
 
+@pytest.mark.parametrize(
+    ("tyre_pressure", "expected", "recommended"),
+    [
+        pytest.param(None, "unknown", None, id="no_fallback"),
+        pytest.param(36.0, "off", 36.0, id="fallback_ok"),
+        pytest.param(40.0, "on", 40.0, id="fallback_low"),
+    ],
+)
+async def test_tyre_pressure_low_user_fallback(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    vehicle_info: dict[str, Any],
+    last_location: dict[str, Any],
+    tyre_pressure: float | None,
+    expected: str,
+    recommended: float | None,
+) -> None:
+    """Without a server recommendation, the pressure from the options is used."""
+    vehicle_info.update({"PSI_FRONT": "-1", "PSI_BACK": -1})
+    if tyre_pressure is not None:
+        mock_config_entry.add_to_hass(hass)
+        hass.config_entries.async_update_entry(
+            mock_config_entry, options={CONF_TYRE_PRESSURE: tyre_pressure}
+        )
+    await _setup_with(
+        hass, mock_config_entry, aioclient_mock, vehicle_info, last_location
+    )
+    state = hass.states.get(TYRE_LOW)
+    assert state.state == expected
+    assert state.attributes["recommended_front"] == recommended
+    assert state.attributes["recommended_rear"] == recommended
+
+
+async def test_tyre_pressure_server_value_wins(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    vehicle_info: dict[str, Any],
+    last_location: dict[str, Any],
+) -> None:
+    """A recommendation from the server beats the one from the options."""
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        mock_config_entry, options={CONF_TYRE_PRESSURE: 50.0}
+    )
+    await _setup_with(
+        hass, mock_config_entry, aioclient_mock, vehicle_info, last_location
+    )
+    state = hass.states.get(TYRE_LOW)
+    assert state.state == "off"
+    assert state.attributes["recommended_front"] == 36.0
+
+
 async def test_tyre_pressure_low_attributes(
     hass: HomeAssistant, init_integration: MockConfigEntry
 ) -> None:
@@ -414,6 +470,28 @@ async def test_ev_battery_and_charge_status(
     status = hass.states.get("sensor.chery_tiggo_8_pro_charge_status")
     assert status.state == "Charging"
     assert hass.states.get(CHARGING).state == "on"
+    remaining = hass.states.get("sensor.chery_tiggo_8_pro_time_to_full_charge")
+    assert remaining.state == "unknown"
+    assert remaining.attributes[ATTR_DEVICE_CLASS] == "duration"
+    assert remaining.attributes[ATTR_UNIT_OF_MEASUREMENT] == "min"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("3 שעות ו 28 דקות לסיום טעינה", 208),
+        ("00 דקות לסיום טעינה", 0),
+        ("שעה ו 5 דקות לסיום טעינה", 65),
+        ("2 שעות לסיום טעינה", 120),
+        ("1 hour 10 minutes", 70),
+        (" Charging ", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_charge_minutes(text: Any, expected: int | None) -> None:
+    """Hours and minutes are read from the free-form charge text."""
+    assert _charge_minutes(text) == expected
 
 
 async def test_placeholder_electric_fields_create_no_entities(

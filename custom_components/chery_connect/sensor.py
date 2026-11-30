@@ -23,6 +23,7 @@ from homeassistant.const import (
     UnitOfLength,
     UnitOfPressure,
     UnitOfSpeed,
+    UnitOfTime,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
@@ -109,6 +110,30 @@ def _text(value: Any) -> str | None:
     if value is None:
         return None
     return str(value).strip() or None
+
+
+_HOURS = re.compile(r"(\d+)?\s*(?:שעות|שעה|hours?)", re.IGNORECASE)
+_MINUTES = re.compile(r"(\d+)\s*(?:דקות|דקה|minutes?|min\b)", re.IGNORECASE)
+
+
+def _charge_minutes(value: Any) -> int | None:
+    """Minutes left to a full charge, from the charge status text.
+
+    The text is free-form Hebrew ("3 hours and 28 minutes to full
+    charge", or "00 minutes ..." near the end); a bare "hour" word means
+    one hour. None when the text has neither hours nor minutes.
+    """
+    text = _text(value)
+    if text is None:
+        return None
+    hours = _HOURS.search(text)
+    minutes = _MINUTES.search(text)
+    if hours is None and minutes is None:
+        return None
+    total = int(minutes.group(1)) if minutes else 0
+    if hours:
+        total += 60 * int(hours.group(1) or 1)
+    return total
 
 
 def _messages_count(value: Any) -> int | None:
@@ -258,6 +283,16 @@ SENSOR_DESCRIPTIONS: tuple[CherySensorDescription, ...] = (
         presence="ElectricBatteryStatus",
         electric=True,
         value_fn=_text,
+    ),
+    CherySensorDescription(
+        key="charge_time_remaining",
+        translation_key="charge_time_remaining",
+        source="ElectricBatteryChargeStatusText",
+        presence="ElectricBatteryStatus",
+        electric=True,
+        value_fn=_charge_minutes,
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
     ),
     _distance(
         EXTRA_DISTANCE_TODAY, EXTRA_DISTANCE_TODAY, SensorStateClass.TOTAL_INCREASING

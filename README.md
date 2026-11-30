@@ -44,7 +44,7 @@ alerts change slowly and are fetched every 30 minutes.
 
 | Platform | Entities |
 | --- | --- |
-| Sensor | Odometer, fuel level, range, electric range, EV battery, charge status, distance today, distance this month, monthly distance average, last trip, messages, speed¹, 12V battery voltage², tyre pressure ×4², next service², insurance date², licence date² |
+| Sensor | Odometer, fuel level, range, electric range, EV battery, charge status, time to full charge, distance today, distance this month, monthly distance average, last trip, messages, speed¹, 12V battery voltage², tyre pressure ×4², next service², insurance date², licence date² |
 | Binary sensor | Charging, engine on, tyre pressure low |
 | Device tracker | Location (with address, speed, direction and GPS time attributes) |
 | Event | Driver alert (driver-behaviour alerts from the app) |
@@ -62,7 +62,12 @@ There are no remote commands (lock, start), because the API doesn't offer any.
 
 - **Tyre pressure low** is on when any tyre is below the recommended
   pressure minus the allowed difference the car reports (2 PSI if it reports
-  none). The recommended pressures are attributes.
+  none). The recommended pressures are attributes. Some cars (such as the
+  Tiggo 8 PHEV) report no recommended pressure, so the sensor stays unknown.
+  Set **Recommended tyre pressure** in the integration's **Configure →
+  Settings** (from the label in the driver's door frame) to use it then.
+- **Time to full charge** is the minutes left, read from the charge status
+  text.
 - **Last trip** is the time of the latest point of the recorded trip, with
   its start time and point count as attributes.
 - **Messages** is the number of messages from the importer, with the newest
