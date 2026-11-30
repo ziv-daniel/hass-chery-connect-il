@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (2026-11-30)
 
 - New **Recommended tyre pressure** option (Configure → Settings). Tyre
   pressure low uses it when the car reports no recommended pressure, as on
